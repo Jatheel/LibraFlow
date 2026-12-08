@@ -1,16 +1,20 @@
-﻿# Viva demonstration
+# Viva demonstration
 
-Start `python main.py --transport local` or `.\.venv\Scripts\python.exe main.py --transport spade`. Confirm the transport, seed and run ID on screen. Each preset opens a fresh paused run. The clock advances only on Play, Step hour or Next milestone. Agents can complete multiple exchanges within the paused hour.
+Start the browser dashboard with `python main.py --transport local`. The dashboard opens on **Borrow a book**. The browser flow is a simplified demonstration; the other tabs expose the multi-agent simulation and its evidence.
 
-| Preset | What to show |
-|---|---|
-| Normal loan | Select Physical checkout as the next milestone. Show the actual checkout hour and the reserved interval. Play through return and shelving, then check the physical copy state. |
-| Negotiation | Select Reader counteroffer and press Next milestone. The observed AI001 conversation offers 5 days, counters for 9, and settles at 7. Select the reader or Computing to explain preferences, local demand and utility. The reservation and physical checkout are separate events. |
-| Scarce copy | Inspect the AI001 reservation ledger after the second request arrives. Explain how the owning section preserves non-overlap or leaves a request unmet. |
-| Staff failure | Select Task award and press Next milestone. Compare librarian bids, disconnect the assigned worker, then add a replacement. Select Task retry or expiry and Task completion to show the subsequent attempt. |
-| Exam rush | Follow the initial offer, then compare high-demand proposals after the environment injects the rush. |
-| Late return / On-time control | Run both presets with the same seed and horizon. Compare the second AI001 checkout and the independent Maths checkout. The measured pair is in Verification. |
+## Borrowing flow
 
-On the live screen, Space toggles play and pause. Right Arrow steps one simulated hour when focus is outside controls. Use Message space for performative, role, protocol, thread and status filters. Use Conversation evidence for the selected timeline CSV, and Evaluation for live or baseline CSV exports. Advanced controls provide manual requests, demand, failure, replacement, return delays and extensions.
+1. Select a title and preferred borrowing period. Expand **Loan preferences** to set the minimum acceptable duration and latest checkout.
+2. Select **Check availability**. The section agents search their own copy ledgers and return the earliest feasible offer they know.
+3. Choose **Borrow now**, accept a shorter loan, reserve an expected future date, search related titles, or cancel. An offer that changes before confirmation is presented again for approval.
+4. For a future reservation, select **Continue to checkout** when ready. After checkout, select **Continue to simulated return** to run through the return process.
+5. Expand **Agent responses** to inspect the actual messages for the request. Select **View message space** to filter the broader trace, or open **Agent inspector** to review each agent's local state and decision reason.
 
-For a 4-6 minute viva, start with Normal loan, spend most of the time on Negotiation and Staff failure, then explain the paired result and the section-owned ledger. Play or step manually if a milestone times out. For transport issues, use the explicitly labelled Local mode and inspect the saved JSONL trace separately.
+## MAS views
+
+- **Live simulation:** Select **Load demo requests**, then **Run**. Use **+1 hour** or the speed control to advance the simulation. The environment controls can change demand, disconnect agents, add staff, delay returns, or request extensions; they do not choose resource allocations.
+- **Message space:** Filter actual messages by sender, content, performative, or thread. Expand a row to inspect its payload.
+- **Agent inspector:** Show an agent's local knowledge, tasks, and decision reasons. The inspector is observational; decisions remain with the agents.
+- **Evaluation:** Run paired baseline experiments and discuss the measured results. Results depend on the seed and asynchronous scheduling; the baseline is deliberately simple and does not establish that MAS outperforms all centralized methods.
+
+For a short viva, demonstrate one book request first, then show its agent messages and the owning section's copy state in **Live simulation**. Use the other tabs to explain local decision-making and the measured comparison. The browser dashboard defaults to SPADE/XMPP; use the explicitly labelled local transport if the embedded XMPP setup is unavailable, and do not claim an optional runtime was tested unless it was.

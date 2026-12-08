@@ -126,17 +126,26 @@ class Simulation:
         self.events.append({'hour':self.clock.hour,'kind':kind,'detail':detail})
         if len(self.events)>100:self.events.pop(0)
         self.trace.event('external',sender='environment',sender_role='environment',action=kind,detail=detail)
-    async def reader(self,book='AI001',preferred=14,minimum=3,wait=24,start=None,alternatives=True):
+    async def reader(self,book='AI001',preferred=14,minimum=3,wait=24,start=None,alternatives=True,interactive=False):
         if book not in TITLES:raise ValueError('Unknown book')
         if not 1<=minimum<=preferred<=14 or not 8<=wait<=336:raise ValueError('Invalid loan duration or waiting hours (8–336)')
         self.reader_index+=1;n=f'reader_{self.reader_index:02}';start=self.clock.hour if start is None else start
         alt={'AI001':['AI002','AI003'],'MA001':['MA002']}.get(book,[]) if alternatives else []
-        await self.add(Reader(n,self.clock,self.store,need={'book':book,'preferred':preferred,'minimum':minimum,'start':start,'latest':start+wait,'alternatives':alt},baseline=self.baseline));self.event('request',n+' '+book);return n
+        await self.add(Reader(n,self.clock,self.store,need={'book':book,'preferred':preferred,'minimum':minimum,'start':start,'latest':start+wait,'alternatives':alt},baseline=self.baseline,interactive=interactive));self.event('request',n+' '+book);return n
     async def command(self,kind,args=None):
         args=args or {};self.event(kind,str(args))
         if kind=='reader':return await self.reader(**args)
         if kind=='staff':return await self.add_staff()
-        if kind in ('rush','normal'):
+        if kind=='borrow-decision':
+            reader=self.models.get(args['name'])
+            availability=getattr(reader,'availability',None)
+            action=args.get('action')
+            if not availability or args.get('choice')!=availability['id']:
+                raise ValueError('That availability response is no longer current')
+            if action not in ('accept','alternatives','cancel') or (action=='accept' and not availability['offer']) or (action=='alternatives' and availability['alternatives']):
+                raise ValueError('Choose an available request action')
+            await self.env.send(reader.name,'inform',reader.thread,{'event':kind,'action':action,'choice':availability['id']})
+        elif kind in ('rush','normal'):
             for s in CATALOG:await self.env.send(s,'inform','event',{'event':kind})
             if kind=='rush':
                 for _ in range(max(0,min(30,int(args.get('count',5))))):await self.reader(book=self.rng.choice(['AI001','MA001','PY001']),preferred=7,minimum=2,wait=48)
@@ -186,12 +195,14 @@ class Simulation:
         ratio=lambda value,total:round(value/total,1) if total else None
         metrics=dict(book_utilization=ratio(100*self.loan_hours,self.eligible_hours),requests=len(readers),fulfilled=len(fulfilled),unmet=sum(r['state']=='unmet' for r in readers),pending=len(readers)-len(fulfilled)-sum(r['state']=='unmet' for r in readers),fulfillment=ratio(100*len(fulfilled),len(readers)),average_wait=ratio(sum(waits),len(waits)),deadline_satisfaction=ratio(100*sum(r['fulfilled_at']<=r['deadline'] for r in fulfilled),len(readers)),messages=self.trace.message_count,conflicts=conflicts,recoveries=len(recovered),recovery_attempts=sum(max(0,t['attempt']-1) for t in tasks),recovery_latency=ratio(sum(t['completed_at']-t['created'] for t in recovered),len(recovered)),tasks_completed=sum(s['completed_tasks'] for s in sections),task_attempts=sum(t['attempt'] for t in tasks),workload_sd=round((sum((w-avg)**2 for w in workloads)/len(workloads))**.5,3) if workloads else None,active=sum(m['online'] and m['role']!='environment' for m in agents),negotiations=sum(r['total_rounds'] for r in readers),negotiation_attempts=sum(r['attempts'] for r in readers),agreements=sum(len(s['reservations']) for s in sections))
         metrics.update(
+            cancelled=sum(r['state']=='cancelled' for r in readers),
             average_service_wait=ratio(sum(r['fulfilled_at']-max(r['created'],r['need']['start']) for r in fulfilled),len(fulfilled)),
             agreement_rate=ratio(100*metrics['agreements'],metrics['negotiation_attempts']),
             recovery_success=ratio(100*len(recovered),sum(t['attempt']>1 for t in tasks)),
             messages_handled=self.trace.transport_counts['handled'],
             message_failures=self.trace.transport_counts['failed'],
         )
+        metrics['pending']-=metrics['cancelled']
         self.trace.stream.flush()
         return dict(run_id=self.trace.run_id,event_id=self.trace.event_id,hour=self.clock.hour,seed=self.seed,transport=self.transport,baseline=self.baseline,agents=agents,metrics=metrics,messages=list(self.trace.messages)[-250:],events=self.events[:],catalog=TITLES,errors=self.runtime.errors())
     async def stop(self):

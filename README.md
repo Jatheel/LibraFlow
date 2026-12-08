@@ -1,4 +1,4 @@
-# LibraFlow V2 — Multi-Agent Library Simulator
+# LibraFlow — Multi-Agent Library Simulator v1
 
 **CM 3630 – Multi-Agent Systems** | University library resource allocation and operational coordination
 
@@ -12,7 +12,7 @@ Extract the ZIP, open the `LibraFlow` folder in VS Code, and open a terminal in 
 python main.py --transport local
 ```
 
-Open http://127.0.0.1:8765 in your browser if it does not open automatically. The dashboard starts paused. Choose **Negotiation** for the AI001 bargaining scenario or **Normal loan** to follow checkout through shelving. Use **Next milestone**, **Step hour**, or **Play** to move through the scenario. Stop the Python process with Ctrl+C. Add `--no-browser` to launch the dashboard without opening a browser.
+Open http://127.0.0.1:8765 in your browser if it does not open automatically. The dashboard starts paused. Click **Load demo requests**, then **Run**. Change the speed or step one simulated hour at a time. Stop the Python process with Ctrl+C. `run_local.bat` is a convenience launcher.
 
 This transport uses one independent asynchronous mailbox per agent. It is fully functional for simulation and testing, but it is **not SPADE/XMPP**. The sidebar explicitly displays the selected runtime.
 
@@ -22,10 +22,10 @@ This transport uses one independent asynchronous mailbox per agent. It is fully 
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py --transport spade
+.\.venv\Scripts\python.exe main.py
 ```
 
-`main.py` defaults to SPADE and starts its embedded XMPP server. The same agent decisions run in separate SPADE cyclic behaviors. The adapter sends SPADE messages through the XMPP client with thread, performative, protocol and message ID. SPADE 4.1.4 was verified on the Windows Python 3.13.2 environment. Python 3.12 remains the target setup. The embedded server uses synthetic demo credentials for loopback use.
+`main.py` defaults to SPADE and starts its embedded XMPP server. The same agent decisions run in separate SPADE cyclic behaviors. All messages use SPADE Message objects with thread and performative/protocol metadata. If local XMPP authentication, firewall, or package compatibility causes an error, keep the console output and use the local runtime temporarily. Do not claim the SPADE demo was tested until it runs on your laptop. No real passwords, external API keys or cloud deployment are needed. The embedded server uses synthetic demo credentials only; this application is not intended for internet exposure.
 
 ### Optional Pygame visualization (planned senior-inspired stack)
 
@@ -33,13 +33,14 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe main.py --mode pygame --transport spade
 ```
 
-Or use `--transport local`. Pygame is a secondary viewer and was outside the V2 runtime checks. The browser dashboard passed Edge checks at 1440×900 and 1280×720.
+Or use `--transport local`. Pygame keys: Space run/pause, Right arrow step, D demo requests, R exam rush, F fail staff, N new staff, L late return, E extension, Esc exit. The Pygame view is intentionally simpler; the browser dashboard has the full controls, message filters, inspector and evaluation. Pygame and SPADE could not be installed in the build environment, so these two optional execution paths are **not runtime-tested**. Python compilation passed. The local HTTP API was exercised successfully; browser rendering was blocked by the build environment's browser policy. JavaScript syntax passed Node's syntax check.
 
 ## Dashboard
 
-- **Live simulation:** seven presets, real message arrows, an agent inspector and loan and Contract-Net timelines. Advanced controls add readers, change demand, disconnect services, add staff, delay returns and request extensions.
-- **Message space:** filter by sender, receiver, role, protocol, thread, performative and transport status. Routine heartbeats are hidden by default. Download the full JSONL event trace or the selected conversation CSV.
-- **Evaluation:** live checkout, wait, utilization, agreement and recovery metrics. Export live metrics or run a separate three-seed comparison with the fixed-policy baseline.
+- **Live simulation:** four sections, real resource states, active readers, staff workload, local desk queues and controls. Add an independent reader with preferences. Increase demand, disconnect an agent, add new staff, delay a loan or request an extension. The demo creates a future booking and a competing request for the single copy of AI001.
+- **Message space:** real sent messages (most recent 250 available; last 100 matching rows shown). Filter by sender, content, performative or thread. Expand a row to inspect payload. The complete JSONL trace is retained on disk. The `delivered` trace flag means the destination existed when the message was routed; it is not a delivery receipt in SPADE.
+- **Agent inspector:** observe each agent's local knowledge, tasks and decision reasons. Inspection is read-only; decisions remain in agents.
+- **Evaluation:** live calculated metrics and paired baseline experiments. The baseline uses exact books, fixed duration and fixed first eligible librarian, while MAS permits alternatives, negotiation and rebidding. Both use identical external event schedule and seed; asynchronous scheduling can still vary slightly. Results may favor either system. The comparison is with a deliberately simple baseline, not proof that MAS beats all centralized methods.
 
 ## Headless and experiments
 
@@ -74,6 +75,12 @@ LibraFlow/
 
 ## Storage and limits
 
-`runs/run-001/agents/<agent>.db` stores each agent's last serialized state for inspection. `messages.jsonl` records messages, decisions and environment events. `summary.json` is produced on orderly shutdown or reset. Reset starts a fresh run and preserves earlier run folders. Reservation intervals include retrieval time and have fixed ends. The dashboard shows the actual checkout hour and remaining time to the due hour separately.
+`runs/run-001/agents/<agent>.db` stores each agent's last serialized state in a separate SQLite file. `messages.jsonl` records messages; `summary.json` is produced on orderly shutdown/reset. The local dashboard reads live in-memory snapshots rather than writing resources itself. New runs initialize a synthetic collection, and the database snapshots are for inspection/evaluation, not automatic restoration after a crash. Reset starts a new run. Simulated book reservations include retrieval/checkout time, with fixed end dates and one writer per copy. Physical actions are abstract events. On-time checkout and recovery depend on available staff, time and resources; no system can promise full recovery if all eligible resources are offline. No real book database or university borrowing policies are implied.
 
 See `docs/ARCHITECTURE.md`, `docs/DEMO.md` and `docs/VERIFICATION.md` for the module-specific mapping, actual testing and limitations. Course materials and presentation files are kept outside this public repository.
+
+## Borrow-first dashboard (simplified demonstration)
+
+Open **Borrow a book**, choose a title and duration, and select **Check availability**. Choose **Borrow now**, approve a shorter loan, reserve an expected date, search related titles, or cancel. Use **Loan preferences** to set the minimum duration agents may offer. The request waits for your choice, and the section agent checks its copy ledger again before confirming. If availability changes, a new offer requires your approval.
+
+Expected dates use simulated loan due hours and reservation intervals. They mark when the copy is expected to enter checkout processing. The approved loan duration starts at checkout. Select **Continue to checkout** after confirming a future reservation, or **Continue to simulated return** after checkout. Expand **Agent responses** to see the original MAS messages, including librarian bidding and awards. Open **Live simulation**, **Message space**, **Agent inspector**, or **Evaluation** for the academic views.
