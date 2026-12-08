@@ -1,0 +1,40 @@
+[
+  {
+    "seed": 0,
+    "mode": "baseline",
+    "book_utilization": 6.4,
+    "requests": 9,
+    "fulfilled": 4,
+    "unmet": 5,
+    "pending": 0,
+    "fulfillment": 44.4,
+    "average_wait": 50.5,
+    "deadline_satisfaction": 44.4,
+    "messages": 1414,
+    "conflicts": 0,
+    "recoveries": 0,
+    "tasks_completed": 5,
+    "workload_sd": 0.204,
+    "active": 21,
+    "negotiations": 0
+  },
+  {
+    "seed": 0,
+    "mode": "mas",
+    "book_utilization": 13.1,
+    "requests": 9,
+    "fulfilled": 8,
+    "unmet": 1,
+    "pending": 0,
+    "fulfillment": 88.9,
+    "average_wait": 32.2,
+    "deadline_satisfaction": 88.9,
+    "messages": 1500,
+    "conflicts": 0,
+    "recoveries": 1,
+    "tasks_completed": 15,
+    "workload_sd": 0.204,
+    "active": 21,
+    "negotiations": 6
+  }
+]
