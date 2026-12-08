@@ -1,11 +1,16 @@
-# Demonstration procedure
+﻿# Viva demonstration
 
-1. Start `python main.py --transport local` (or run `python main.py` after SPADE verification). Open the dashboard. State the actual transport shown in the sidebar.
-2. On Live simulation, press Load demo requests, then Run. Raise simulation speed. Four readers are created, including two competing for one copy of AI001. Wait until several are borrowed. Click Pause. The first request has a future reservation; the second seeks an earlier loan and may counteroffer. No hardcoded final allocations. Select Message space and filter `libraflow-loan-v1` or `propose`; inspect the full payload. Inspect computing section's reservations and show zero conflicts.
-3. Inspect librarian tasks; filter `fipa-contract-net` in Message space. Show the cost of independent bids and winner selection. To demonstrate a failure, reset, add a reader or load demo, step until a librarian is working, pause, select that librarian under Disconnect selected agent, then Run. Add a replacement. In the section task records, watch attempt number change and new bids arrive. If tasks already completed, reset and try again; failure of an idle staff member is not proof of task recovery.
-4. Use a 2-day loan and a latest start of 48 hours; wait until borrowed. Select borrower and request extension. If policy and other reservations permit, end changes. Use Late return +48h to delay it. Run forward until return, reshelving and physical availability. A conflicting future reservation may be cancelled and renegotiated. Record before/after traces for any cascade claim.
-5. Press Exam rush; local demand changes and five seeded requests appear. Inspect offer lengths and counteroffers. Add a new staff agent and inspect directory registration. Disconnect a section if desired; other sections remain available but its unique books may not be accessible.
-6. Open Evaluation and Run paired experiments. The app executes three paired local-runtime runs and displays actual data. Exported CSV can be found in runs/benchmark. Compare fulfillment, wait, messages and conflicts, not just positive outcomes. State that baseline is intentionally simple.
-7. Use Ctrl+C to stop the application cleanly. Inspect per-agent SQLite files, messages.jsonl and summary.json. Reset before repeating a specific scenario.
+Start `python main.py --transport local` or `.\.venv\Scripts\python.exe main.py --transport spade`. Confirm the transport, seed and run ID on screen. Each preset opens a fresh paused run. The clock advances only on Play, Step hour or Next milestone. Agents can complete multiple exchanges within the paused hour.
 
-The presentation must demonstrate real message exchanges. Do not label the local transport as SPADE. Verify the actual SPADE adapter on the target Windows laptop and capture an execution trace before claiming XMPP implementation works.
+| Preset | What to show |
+|---|---|
+| Normal loan | Select Physical checkout as the next milestone. Show the actual checkout hour and the reserved interval. Play through return and shelving, then check the physical copy state. |
+| Negotiation | Select Reader counteroffer and press Next milestone. The observed AI001 conversation offers 5 days, counters for 9, and settles at 7. Select the reader or Computing to explain preferences, local demand and utility. The reservation and physical checkout are separate events. |
+| Scarce copy | Inspect the AI001 reservation ledger after the second request arrives. Explain how the owning section preserves non-overlap or leaves a request unmet. |
+| Staff failure | Select Task award and press Next milestone. Compare librarian bids, disconnect the assigned worker, then add a replacement. Select Task retry or expiry and Task completion to show the subsequent attempt. |
+| Exam rush | Follow the initial offer, then compare high-demand proposals after the environment injects the rush. |
+| Late return / On-time control | Run both presets with the same seed and horizon. Compare the second AI001 checkout and the independent Maths checkout. The measured pair is in Verification. |
+
+On the live screen, Space toggles play and pause. Right Arrow steps one simulated hour when focus is outside controls. Use Message space for performative, role, protocol, thread and status filters. Use Conversation evidence for the selected timeline CSV, and Evaluation for live or baseline CSV exports. Advanced controls provide manual requests, demand, failure, replacement, return delays and extensions.
+
+For a 4-6 minute viva, start with Normal loan, spend most of the time on Negotiation and Staff failure, then explain the paired result and the section-owned ledger. Play or step manually if a milestone times out. For transport issues, use the explicitly labelled Local mode and inspect the saved JSONL trace separately.

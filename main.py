@@ -16,7 +16,7 @@ async def run(args):
         print(json.dumps(await experiment(args.output,args.seed,False,args.transport,args.hours,.04 if args.transport=='local' else .6),indent=2))
 
 def main():
-    p=argparse.ArgumentParser(description='LibraFlow v1 — Multi-Agent Library Simulator')
+    p=argparse.ArgumentParser(description='LibraFlow V2 — Multi-Agent Library Simulator')
     p.add_argument('--transport',choices=['spade','local'],default='spade');p.add_argument('--mode',choices=['dashboard','pygame','demo','compare'],default='dashboard');p.add_argument('--output',default='runs');p.add_argument('--seed',type=int,default=42);p.add_argument('--seeds',type=int,default=3);p.add_argument('--hours',type=int,default=240);p.add_argument('--port',type=int,default=8765);p.add_argument('--no-browser',action='store_true');a=p.parse_args()
     try:
         if a.transport=='spade':

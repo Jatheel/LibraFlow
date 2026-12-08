@@ -13,6 +13,7 @@ class Message:
     thread: str
     content: dict
     protocol: str = 'libraflow-loan-v1'
+    message_id: str = ''
 
 class Agent:
     def __init__(self, name):
